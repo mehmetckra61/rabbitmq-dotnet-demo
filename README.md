@@ -144,3 +144,89 @@ Consumer, gelen envanter mesajlarını loglamakta olup veritabanına kaydetmemek
 İlk bağlantı için otomatik retry ve idempotency mekanizmaları bulunmamaktadır.
 
 Gerçek bağlantı parolaları Git repository içerisinde tutulmamaktadır.
+
+## Docker ile Çalıştırma
+
+Proje tamamen Dockerize edilmiştir. API, Worker ve RabbitMQ servisleri bağımsız container'lar içerisinde çalışmaktadır.
+
+### Gereksinimler
+
+- Docker Desktop veya Docker Engine
+- Docker Compose v2
+- Git
+
+Docker üzerinden çalıştırmak için yerel bilgisayarda .NET SDK kurulumu gerekli değildir.
+
+### Ortam değişkenlerinin hazırlanması
+
+```powershell
+Copy-Item .env.example .env
+```
+
+`.env` dosyasındaki `RABBITMQ_PASSWORD` değerini güvenli bir parola ile değiştirin.
+
+### Servislerin başlatılması
+
+```powershell
+docker compose up -d --build
+```
+
+### Erişim adresleri
+
+| Servis | Adres |
+|---|---|
+| Swagger UI | http://localhost:5080/swagger |
+| RabbitMQ Management | http://localhost:15673 |
+| RabbitMQ AMQP (Host) | localhost:5673 |
+| RabbitMQ AMQP (Docker Network) | rabbitmq:5672 |
+
+### Container durumlarının kontrol edilmesi
+
+```powershell
+docker compose ps
+docker compose logs -f
+```
+
+### Horizontal Scaling
+
+Worker servisi birden fazla container olarak çalıştırılabilir.
+
+```powershell
+docker compose up -d --scale worker=3
+```
+
+Tek Worker'a dönmek için:
+
+```powershell
+docker compose up -d --scale worker=1
+```
+
+### Docker test sonuçları
+
+| Test | Sonuç |
+|---|---|
+| API Image Build | Başarılı |
+| Worker Image Build | Başarılı |
+| Multi-stage Build | Başarılı |
+| Layer Cache | Başarılı |
+| Docker Network | Başarılı |
+| RabbitMQ Healthcheck | Başarılı |
+| Tek Worker mesajlaşma testi | 5/5 Confirm ve ACK |
+| Üç Worker ölçeklendirme testi | 30/30 Confirm ve ACK |
+| Worker 1 | 10 mesaj |
+| Worker 2 | 10 mesaj |
+| Worker 3 | 10 mesaj |
+
+### Servislerin durdurulması
+
+```powershell
+docker compose stop
+```
+
+Container'ları ve Compose network'ünü kaldırmak için:
+
+```powershell
+docker compose down
+```
+
+RabbitMQ verileri Docker Volume içerisinde saklandığından normal `down` işlemiyle silinmez. `docker compose down -v` komutu ise ilgili volume'u da kaldırır ve veri kaybına neden olabilir.

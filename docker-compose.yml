@@ -1,21 +1,70 @@
-﻿services:
+﻿
+services:
   rabbitmq:
     image: rabbitmq:4.2-management
     container_name: rabbitmq-demo
+
     ports:
       - "127.0.0.1:5673:5672"
       - "127.0.0.1:15673:15672"
+
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
       RABBITMQ_DEFAULT_VHOST: /
+
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
+
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 20s
+
+  api:
+    build:
+      context: .
+      dockerfile: RabbitMqDemo.Api/Dockerfile
+
+    image: rabbitmq-demo-api:1.0
+    container_name: rabbitmq-demo-api
+
+    ports:
+      - "127.0.0.1:5080:8080"
+
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      RabbitMQ__HostName: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__UserName: ${RABBITMQ_USER}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD}
+      RabbitMQ__VirtualHost: /
+      RabbitMQ__QueueName: demo.inventory
+
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: RabbitMqDemo.Worker/Dockerfile
+
+    image: rabbitmq-demo-worker:1.0
+
+    environment:
+      RabbitMQ__HostName: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__UserName: ${RABBITMQ_USER}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD}
+      RabbitMQ__VirtualHost: /
+      RabbitMQ__QueueName: demo.inventory
+
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
 
 volumes:
   rabbitmq_data:
