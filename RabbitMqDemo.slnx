@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/Solution Items/" />
+  <Project Path="RabbitMqDemo.Api/RabbitMqDemo.Api.csproj" />
+  <Project Path="RabbitMqDemo.Worker/RabbitMqDemo.Worker.csproj" />
+</Solution>

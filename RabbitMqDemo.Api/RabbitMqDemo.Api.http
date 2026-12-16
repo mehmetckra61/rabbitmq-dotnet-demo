@@ -1,0 +1,17 @@
+﻿@host = http://localhost:5080
+
+POST {{host}}/api/inventory
+Content-Type: application/json
+
+{
+  "serverId": 1,
+  "serverName": "demo-server-01",
+  "installedSoftware": [
+    {
+      "name": "nginx",
+      "version": "1.26.2"
+    }
+  ]
+}
+
+###
